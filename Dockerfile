@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 # Build
-FROM --platform=linux/amd64 docker.io/golang:1.25-alpine AS builder
+FROM --platform=$BUILDPLATFORM docker.io/golang:1.25-alpine AS builder
+ARG TARGETOS TARGETARCH
 WORKDIR /workspace
 COPY . .
-RUN CGO_ENABLED=0 go build -o authentication-api
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o authentication-api
 
 FROM alpine:latest
 WORKDIR /root/
