@@ -20,7 +20,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humamux"
 	"github.com/gorilla/mux"
 
-	_ "go.elastic.co/apm/module/apmsql/mysql"
+	"github.com/Kaese72/huemie-lib/telemetry"
+	_ "github.com/go-sql-driver/mysql"
 )
 
 // internalTrustedServiceAccountNames are the only Kubernetes ServiceAccounts
@@ -39,6 +40,9 @@ var internalTrustedServiceAccountNames = []string{"chatbot"}
 var apiTokenIntrospectionServiceAccountNames = []string{"device-store", "ittt-orchestrator", "adapter-attendant", "chatbot"}
 
 func main() {
+	shutdownTelemetry := telemetry.Setup(context.Background(), "authentication")
+	defer shutdownTelemetry(context.Background())
+
 	if err := config.Loaded.Validate(); err != nil {
 		logging.Error(err.Error(), context.TODO())
 		os.Exit(1)
@@ -161,13 +165,13 @@ func main() {
 	huma.Post(internalAPI, usertoken.IntrospectPath, apiTokenWebapp.Introspect)
 
 	go func() {
-		if err := http.ListenAndServe(":8080", router); err != nil {
+		if err := http.ListenAndServe(":8080", telemetry.Router(router)); err != nil {
 			logging.Error(err.Error(), context.TODO())
 			os.Exit(1)
 		}
 	}()
 
-	if err := http.ListenAndServe(config.Loaded.Internal.ListenAddr, internalRouter); err != nil {
+	if err := http.ListenAndServe(config.Loaded.Internal.ListenAddr, telemetry.Router(internalRouter)); err != nil {
 		logging.Error(err.Error(), context.TODO())
 	}
 }
