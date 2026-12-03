@@ -52,6 +52,11 @@ func NewMariadbPersistence(conf config.DatabaseConfig) (mariadbPersistence, erro
 	return mariadbPersistence{db: db}, nil
 }
 
+// Ping checks that MariaDB is reachable, for the readiness probe.
+func (m mariadbPersistence) Ping(ctx context.Context) error {
+	return m.db.PingContext(ctx)
+}
+
 // userColumns is the column list scanUserBase expects. passwordHash is NULL
 // for cloud users and is surfaced as the empty string. It does not carry
 // resource grants - those live in userPermissions and are attached

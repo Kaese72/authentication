@@ -20,6 +20,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humamux"
 	"github.com/gorilla/mux"
 
+	"github.com/Kaese72/huemie-lib/health"
 	"github.com/Kaese72/huemie-lib/telemetry"
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -53,6 +54,11 @@ func main() {
 		logging.Error(err.Error(), context.Background())
 		os.Exit(1)
 	}
+
+	// Probes on their own port: /livez never looks at MariaDB (a restart
+	// would not bring it back), /readyz does, so the pod leaves its Service
+	// while MariaDB is unreachable and returns once it is.
+	health.Serve(health.DefaultAddr, map[string]health.Check{"mariadb": dbPersistence.Ping})
 
 	keyBytes, err := os.ReadFile(config.Loaded.Auth.RSAPrivateKeyPath)
 	if err != nil {
